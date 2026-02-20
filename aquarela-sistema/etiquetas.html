@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Aquarela Store | Etiquetas</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#f8f9fb;
+      --card:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --primary:#f59e0b;
+      --danger:#ef4444;
+      --danger2:#dc2626;
+      --shadow:0 10px 25px rgba(0,0,0,0.08);
+      --radius:16px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; font-family: Arial, sans-serif; background:var(--bg);
+      display:flex; min-height:100vh; color:var(--text);
+    }
+    .sidebar{
+      width:240px; background:#fff; box-shadow:2px 0 10px rgba(0,0,0,0.05);
+      padding:20px; display:flex; flex-direction:column;
+      position:sticky; top:0; height:100vh;
+    }
+    .logo{
+      font-size:22px; font-weight:800; margin-bottom:18px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .logo .dot{
+      width:14px; height:14px; border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, #60a5fa, #a78bfa, #f472b6, #f59e0b);
+      box-shadow:0 6px 18px rgba(245,158,11,0.25);
+    }
+    .menu a{
+      text-decoration:none; color:var(--text);
+      padding:12px; border-radius:12px; margin-bottom:10px;
+      display:block; font-weight:800;
+    }
+    .menu a:hover, .menu a.active{ background:var(--primary); color:#fff; }
+    .logout{
+      margin-top:auto; background:var(--danger); color:#fff; border:none;
+      padding:12px; border-radius:12px; cursor:pointer; font-weight:800;
+    }
+    .logout:hover{ background:var(--danger2); }
+
+    .content{ flex:1; padding:24px; overflow:auto; }
+    .title{
+      background:var(--card); padding:18px; border-radius:var(--radius);
+      box-shadow:var(--shadow); margin-bottom:16px;
+    }
+    .title h2{ margin:0 0 6px; }
+    .title p{ margin:0; color:var(--muted); }
+
+    .card{
+      background:var(--card); border-radius:var(--radius); padding:18px;
+      box-shadow:var(--shadow);
+    }
+
+    .row{
+      display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end;
+      margin-bottom:16px;
+    }
+    select, input{
+      padding:12px; border-radius:12px; border:1px solid var(--line);
+      min-width:240px; font-size:14px;
+    }
+    .btn{
+      border:none; border-radius:12px; padding:12px 14px;
+      font-weight:900; cursor:pointer;
+    }
+    .btn.primary{ background:var(--primary); color:#fff; }
+    .btn.primary:hover{ filter:brightness(0.95); }
+    .btn.ghost{ background:#fff; border:1px solid var(--line); color:var(--text); }
+    .btn.ghost:hover{ background:#fafafa; }
+
+    /* Preview area */
+    .previewWrap{
+      background:#fafafa; border:1px dashed var(--line);
+      border-radius:14px; padding:14px;
+    }
+    .muted{ color:var(--muted); font-weight:700; }
+
+    /* ====== PRINT: 50x30mm ====== */
+    @media print {
+      body{ background:#fff; }
+      .sidebar, .title, .controls, .noPrint { display:none !important; }
+      .content{ padding:0; }
+      .card{ box-shadow:none; border:none; padding:0; }
+      .previewWrap{ border:none; padding:0; background:#fff; }
+    }
+    @page {
+      size: 50mm 30mm;
+      margin: 0;
+    }
+
+    /* Label */
+    .labels{
+      display:flex;
+      flex-wrap:wrap;
+      gap:0;
+    }
+    .label{
+      width:50mm;
+      height:30mm;
+      padding:2mm;
+      border:1px solid #00000010;
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      background:#fff;
+    }
+    .topLine{
+      display:flex; justify-content:space-between; gap:6px;
+      font-size:9px; font-weight:800;
+    }
+    .name{
+      font-size:10px;
+      font-weight:900;
+      line-height:1.1;
+      max-height:12mm;
+      overflow:hidden;
+    }
+    .meta{
+      display:flex; justify-content:space-between; gap:6px;
+      font-size:9px; font-weight:800;
+    }
+    .price{
+      font-size:12px; font-weight:900;
+    }
+    .barcodeWrap{
+      display:flex; align-items:flex-end; justify-content:space-between; gap:6px;
+    }
+    svg.barcode{
+      width:100%;
+      height:10mm;
+    }
+    .eanText{
+      font-size:9px; font-weight:900; text-align:center; margin-top:1mm;
+    }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar">
+    <div class="logo"><span class="dot"></span> Aquarela Store</div>
+    <nav class="menu">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="produtos.html">Produtos</a>
+      <a href="estoque.html">Estoque</a>
+      <a href="etiquetas.html" class="active">Etiquetas</a>
+      <a href="caixa.html">Caixa</a>
+      <a href="vendas.html">Vendas</a>
+      <a href="usuarios.html">Usuários</a>
+    </nav>
+    <button class="logout" onclick="logout()">Sair</button>
+  </aside>
+
+  <main class="content">
+    <div class="title">
+      <h2>🏷️ Etiquetas (50x30mm)</h2>
+      <p>Selecione um produto, informe a quantidade e clique em <b>Imprimir</b>. (EAN-13 em código de barras)</p>
+    </div>
+
+    <div class="card">
+      <div class="controls row noPrint">
+        <div>
+          <div class="muted" style="margin-bottom:6px;">Produto</div>
+          <select id="produtoSelect"></select>
+        </div>
+
+        <div>
+          <div class="muted" style="margin-bottom:6px;">Quantidade</div>
+          <input id="qty" type="number" min="1" value="1" />
+        </div>
+
+        <button class="btn ghost" onclick="addLabels()">Adicionar</button>
+        <button class="btn primary" onclick="window.print()">Imprimir</button>
+        <button class="btn ghost" onclick="clearLabels()">Limpar</button>
+      </div>
+
+      <div class="previewWrap">
+        <div class="muted noPrint" style="margin-bottom:10px;">Pré-visualização</div>
+        <div id="labels" class="labels"></div>
+        <div id="empty" class="muted">Nenhuma etiqueta ainda. Selecione um produto e clique em “Adicionar”.</div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://zeippjahxxzunaabusnp.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplaXBwamFoeHh6dW5hYWJ1c25wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0ODk0ODUsImV4cCI6MjA4NzA2NTQ4NX0.SOGMbc1QKDORIMCbUi5qvB4ulowpI0FtHgGLcel8pqM';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    let produtos = [];
+    let labelCount = 0;
+
+    async function checkSession() {
+      const { data } = await supabaseClient.auth.getSession();
+      if (!data?.session) window.location.href = 'index.html';
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    }
+
+    function moneyBR(v){
+      const n = Number(v || 0);
+      return n.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+    }
+
+    async function loadProdutos(){
+      const sel = document.getElementById('produtoSelect');
+      sel.innerHTML = `<option>Carregando...</option>`;
+
+      const { data, error } = await supabaseClient
+        .from('produtos')
+        .select('id, nome_produto, marca, tamanho, cor, preco_venda, codigo_barras, categoria')
+        .order('nome_produto', { ascending: true });
+
+      if (error){
+        sel.innerHTML = `<option>Erro: ${error.message}</option>`;
+        return;
+      }
+
+      produtos = data || [];
+      if (!produtos.length){
+        sel.innerHTML = `<option>Nenhum produto cadastrado</option>`;
+        return;
+      }
+
+      sel.innerHTML = produtos.map(p => {
+        const label = `${p.nome_produto} — ${p.marca || 'Sem marca'} — ${p.tamanho || 'Único'} — ${p.codigo_barras || 'Sem EAN'}`;
+        return `<option value="${p.id}">${label}</option>`;
+      }).join('');
+    }
+
+    function clearLabels(){
+      document.getElementById('labels').innerHTML = '';
+      document.getElementById('empty').style.display = 'block';
+      labelCount = 0;
+    }
+
+    function addLabels(){
+      const id = document.getElementById('produtoSelect').value;
+      const qty = Math.max(1, Number(document.getElementById('qty').value || 1));
+      const p = produtos.find(x => x.id === id);
+      if (!p) return;
+
+      if (!p.codigo_barras || String(p.codigo_barras).length !== 13){
+        alert('Esse produto não tem EAN-13 válido (13 dígitos). Volte em Produtos e salve novamente.');
+        return;
+      }
+
+      const wrap = document.getElementById('labels');
+      document.getElementById('empty').style.display = 'none';
+
+      for (let i=0; i<qty; i++){
+        labelCount++;
+        const svgId = `bc_${labelCount}`;
+
+        const div = document.createElement('div');
+        div.className = 'label';
+        div.innerHTML = `
+          <div>
+            <div class="topLine">
+              <span>${(p.marca || '').toUpperCase()}</span>
+              <span>${(p.categoria || '').toUpperCase()}</span>
+            </div>
+            <div class="name">${p.nome_produto || ''}</div>
+          </div>
+
+          <div>
+            <div class="meta">
+              <span>Cor: ${p.cor || '-'}</span>
+              <span>Tam: ${p.tamanho || '-'}</span>
+              <span class="price">${moneyBR(p.preco_venda)}</span>
+            </div>
+
+            <div class="barcodeWrap">
+              <div style="width:100%;">
+                <svg class="barcode" id="${svgId}"></svg>
+                <div class="eanText">${p.codigo_barras}</div>
+              </div>
+            </div>
+          </div>
+        `;
+        wrap.appendChild(div);
+
+        JsBarcode(`#${svgId}`, p.codigo_barras, {
+          format: "ean13",
+          displayValue: false,
+          height: 40,
+          margin: 0
+        });
+      }
+    }
+
+    (async () => {
+      await checkSession();
+      await loadProdutos();
+      clearLabels();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <title>Aquarela Store | Dashboard</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    body { margin:0; font-family: Arial, sans-serif; background:#f8f9fb; display:flex; height:100vh; color:#111827; }
+    .sidebar { width:220px; background:#fff; box-shadow:2px 0 10px rgba(0,0,0,0.05); padding:20px; display:flex; flex-direction:column; }
+    .logo { font-size:22px; font-weight:bold; margin-bottom:30px; display:flex; align-items:center; gap:8px; }
+    .menu a { text-decoration:none; color:#111827; padding:12px; border-radius:10px; margin-bottom:8px; display:block; font-weight:bold; }
+    .menu a:hover, .menu a.active { background:#f59e0b; color:#fff; }
+    .logout { margin-top:auto; background:#ef4444; color:#fff; border:none; padding:12px; border-radius:10px; cursor:pointer; font-weight:bold; }
+    .logout:hover { background:#dc2626; }
+
+    .content { flex:1; padding:24px; overflow:auto; }
+    .welcome { background:#fff; padding:20px; border-radius:16px; box-shadow:0 10px 25px rgba(0,0,0,0.08); margin-bottom:20px; }
+    .welcome h2 { margin:0 0 8px; }
+    .welcome p { margin:0; color:#6b7280; }
+
+    .cards { display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:16px; }
+    .card { background:#fff; border-radius:16px; padding:18px; box-shadow:0 10px 25px rgba(0,0,0,0.08); }
+    .card h3 { margin:0 0 8px; font-size:14px; color:#6b7280; }
+    .card p { margin:0; font-size:28px; font-weight:bold; }
+    .card.orange { background:linear-gradient(135deg, #f59e0b, #fbbf24); color:#fff; }
+    .card.orange h3 { color:#fff; }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar">
+    <div class="logo">🎨 Aquarela Store</div>
+
+    <nav class="menu">
+      <a href="dashboard.html" class="active">Dashboard</a>
+      <a href="produtos.html">Produtos</a>
+      <a href="#">Caixa</a>
+      <a href="#">Vendas</a>
+      <a href="#">Usuários</a>
+    </nav>
+
+    <button class="logout" id="btnLogout">Sair</button>
+  </aside>
+
+  <main class="content">
+    <div class="welcome">
+      <h2>Bem-vindo(a)! 👋</h2>
+      <p>Sistema Aquarela pronto para uso.</p>
+    </div>
+
+    <div class="cards">
+      <div class="card orange">
+        <h3>Vendas do Dia</h3>
+        <p>R$ 0,00</p>
+      </div>
+
+      <div class="card">
+        <h3>Pedidos</h3>
+        <p>0</p>
+      </div>
+
+      <div class="card">
+        <h3>Caixa</h3>
+        <p>Aberto</p>
+      </div>
+
+      <div class="card">
+        <h3>Perfil</h3>
+        <p>Gestão</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const supabaseClient = supabase.createClient(
+      'https://zeippjahxxzunaabusnp.supabase.co',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplaXBwamFoeHh6dW5hYWJ1c25wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0ODk0ODUsImV4cCI6MjA4NzA2NTQ4NX0.SOGMbc1QKDORIMCbUi5qvB4ulowpI0FtHgGLcel8pqM'
+    );
+
+    async function checkSessionOrRedirect() {
+      const { data } = await supabaseClient.auth.getSession();
+      if (!data.session) window.location.href = 'index.html';
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    }
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await checkSessionOrRedirect();
+      document.getElementById('btnLogout').addEventListener('click', logout);
+    });
+  </script>
+</body>
+</html>

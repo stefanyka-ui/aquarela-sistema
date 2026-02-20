@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Aquarela Store | Relatório de Vendas</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root{
+      --bg:#f8f9fb; --card:#fff; --text:#111827; --muted:#6b7280;
+      --primary:#f59e0b; --dark:#0f172a; --danger:#ef4444; --border:#e5e7eb;
+      --radius:16px;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;}
+    .sidebar{width:240px;background:#fff;box-shadow:2px 0 10px rgba(0,0,0,0.05);padding:20px;display:flex;flex-direction:column;}
+    .logo{font-size:22px;font-weight:800;margin-bottom:22px;display:flex;align-items:center;gap:10px;}
+    .menu a{display:block;text-decoration:none;color:var(--text);padding:12px;border-radius:12px;margin-bottom:8px;font-weight:800;}
+    .menu a.active,.menu a:hover{background:var(--primary);color:#fff;}
+    .logout{margin-top:auto;background:var(--danger);color:#fff;border:none;padding:12px;border-radius:12px;cursor:pointer;font-weight:800;}
+    .content{flex:1;padding:22px;overflow:auto;}
+
+    .card{background:var(--card);border-radius:var(--radius);box-shadow:0 10px 25px rgba(0,0,0,0.08);padding:16px;margin-bottom:16px;}
+    h2{margin:0 0 6px}
+    .muted{color:var(--muted)}
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
+    label{font-size:12px;color:var(--muted);font-weight:800}
+    input,select{padding:12px;border:1px solid var(--border);border-radius:12px;font-size:14px;outline:none}
+    .btn{border:none;border-radius:12px;padding:12px 14px;font-weight:900;cursor:pointer}
+    .btn.primary{background:var(--primary);color:#fff}
+    .btn.dark{background:var(--dark);color:#fff}
+    .btn.gray{background:#eef2f7;color:#111827}
+    table{width:100%;border-collapse:collapse;margin-top:10px}
+    th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left;font-size:13px}
+    th{color:var(--muted);font-weight:900}
+    .kpi{display:grid;grid-template-columns:repeat(4,minmax(180px,1fr));gap:12px}
+    .kpi .box{background:#fff;border:1px solid var(--border);border-radius:14px;padding:14px}
+    .kpi .box .t{color:var(--muted);font-weight:900;font-size:12px}
+    .kpi .box .v{font-size:20px;font-weight:900;margin-top:4px}
+    .msg{margin-top:10px;color:#b91c1c;font-weight:900}
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar">
+    <div class="logo">🎨 Aquarela Store</div>
+    <nav class="menu">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="produtos.html">Produtos</a>
+      <a href="estoque.html">Estoque</a>
+      <a href="etiquetas.html">Etiquetas</a>
+      <a href="caixa.html">Caixa</a>
+      <a class="active" href="vendas.html">Vendas</a>
+      <a href="usuarios.html">Usuários</a>
+    </nav>
+    <button class="logout" onclick="logout()">Sair</button>
+  </aside>
+
+  <main class="content">
+    <div class="card">
+      <h2>📊 Relatório de Vendas</h2>
+      <div class="muted">Filtre por dia/período, veja total, forma de pagamento e exporte CSV.</div>
+
+      <div style="height:12px"></div>
+
+      <div class="row">
+        <div>
+          <label>Início</label><br/>
+          <input id="dtIni" type="date">
+        </div>
+        <div>
+          <label>Fim</label><br/>
+          <input id="dtFim" type="date">
+        </div>
+        <div>
+          <label>Forma de pagamento</label><br/>
+          <select id="filtroForma">
+            <option value="">Todas</option>
+            <option value="PIX">PIX</option>
+            <option value="DINHEIRO">DINHEIRO</option>
+            <option value="CREDITO">CRÉDITO</option>
+            <option value="DEBITO">DÉBITO</option>
+          </select>
+        </div>
+        <button class="btn primary" onclick="carregar()">Atualizar</button>
+        <button class="btn gray" onclick="setHoje()">Hoje</button>
+        <button class="btn dark" onclick="exportarCSV()">Exportar CSV</button>
+      </div>
+
+      <div style="height:12px"></div>
+
+      <div class="kpi">
+        <div class="box">
+          <div class="t">Total de vendas</div>
+          <div class="v" id="kpiQtd">0</div>
+        </div>
+        <div class="box">
+          <div class="t">Valor total</div>
+          <div class="v" id="kpiTotal">R$ 0,00</div>
+        </div>
+        <div class="box">
+          <div class="t">PIX</div>
+          <div class="v" id="kpiPix">R$ 0,00</div>
+        </div>
+        <div class="box">
+          <div class="t">Crédito</div>
+          <div class="v" id="kpiCredito">R$ 0,00</div>
+        </div>
+      </div>
+
+      <div id="msg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Data/Hora</th>
+            <th>Forma</th>
+            <th>Parcelas</th>
+            <th>Total</th>
+            <th>ID</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="5" class="muted">Carregando...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://zeippjahxxzunaabusnp.supabase.co';
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplaXBwamFoeHh6dW5hYWJ1c25wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0ODk0ODUsImV4cCI6MjA4NzA2NTQ4NX0.SOGMbc1QKDORIMCbUi5qvB4ulowpI0FtHgGLcel8pqM';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+
+    let ultimaLista = [];
+
+    async function checkSession(){
+      const { data } = await supabaseClient.auth.getSession();
+      if(!data.session) window.location.href = 'index.html';
+    }
+    async function logout(){
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    }
+    function moneyBR(v){
+      const n = Number(v || 0);
+      return n.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+    }
+    function pad2(n){ return String(n).padStart(2,'0'); }
+    function fmtDateTime(iso){
+      const d = new Date(iso);
+      return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+
+    function setHoje(){
+      const hoje = new Date();
+      const yyyy = hoje.getFullYear();
+      const mm = pad2(hoje.getMonth()+1);
+      const dd = pad2(hoje.getDate());
+      document.getElementById('dtIni').value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('dtFim').value = `${yyyy}-${mm}-${dd}`;
+      carregar();
+    }
+
+    async function carregar(){
+      document.getElementById('msg').textContent = '';
+      const tbody = document.getElementById('tbody');
+      tbody.innerHTML = `<tr><td colspan="5" class="muted">Carregando...</td></tr>`;
+
+      const dtIni = document.getElementById('dtIni').value;
+      const dtFim = document.getElementById('dtFim').value;
+      const forma = document.getElementById('filtroForma').value;
+
+      // range inclusivo: fim + 1 dia (para pegar o dia todo)
+      let q = supabaseClient.from('vendas').select('id, created_at, forma_pagamento, parcelas, total').order('created_at', {ascending:false});
+
+      if(dtIni){
+        q = q.gte('created_at', dtIni + 'T00:00:00');
+      }
+      if(dtFim){
+        const end = new Date(dtFim + 'T00:00:00');
+        end.setDate(end.getDate()+1);
+        const yyyy = end.getFullYear(), mm = pad2(end.getMonth()+1), dd = pad2(end.getDate());
+        q = q.lt('created_at', `${yyyy}-${mm}-${dd}T00:00:00`);
+      }
+      if(forma){
+        q = q.eq('forma_pagamento', forma);
+      }
+
+      const { data, error } = await q;
+
+      if(error){
+        document.getElementById('msg').textContent = error.message;
+        tbody.innerHTML = `<tr><td colspan="5">Erro ao carregar</td></tr>`;
+        return;
+      }
+
+      ultimaLista = data || [];
+
+      if(!ultimaLista.length){
+        tbody.innerHTML = `<tr><td colspan="5" class="muted">Nenhuma venda no período.</td></tr>`;
+      }else{
+        tbody.innerHTML = ultimaLista.map(v => `
+          <tr>
+            <td>${fmtDateTime(v.created_at)}</td>
+            <td style="font-weight:900">${v.forma_pagamento || '-'}</td>
+            <td>${v.parcelas ?? 1}</td>
+            <td style="font-weight:900">${moneyBR(v.total)}</td>
+            <td class="muted" style="font-size:12px">${v.id}</td>
+          </tr>
+        `).join('');
+      }
+
+      // KPIs
+      const total = ultimaLista.reduce((s,v)=> s + Number(v.total||0), 0);
+      const pix = ultimaLista.filter(v=>v.forma_pagamento==='PIX').reduce((s,v)=> s + Number(v.total||0), 0);
+      const credito = ultimaLista.filter(v=>v.forma_pagamento==='CREDITO').reduce((s,v)=> s + Number(v.total||0), 0);
+
+      document.getElementById('kpiQtd').textContent = ultimaLista.length;
+      document.getElementById('kpiTotal').textContent = moneyBR(total);
+      document.getElementById('kpiPix').textContent = moneyBR(pix);
+      document.getElementById('kpiCredito').textContent = moneyBR(credito);
+    }
+
+    function exportarCSV(){
+      if(!ultimaLista.length){
+        alert('Não há dados para exportar.');
+        return;
+      }
+
+      const header = ['created_at','forma_pagamento','parcelas','total','id'];
+      const rows = ultimaLista.map(v => ([
+        v.created_at,
+        v.forma_pagamento || '',
+        v.parcelas ?? 1,
+        Number(v.total||0).toFixed(2).replace('.',','),
+        v.id
+      ]));
+
+      const csv = [header.join(';'), ...rows.map(r => r.map(x => `"${String(x).replaceAll('"','""')}"`).join(';'))].join('\n');
+
+      const blob = new Blob([csv], { type:'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `vendas_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    (async ()=>{
+      await checkSession();
+      setHoje();
+    })();
+  </script>
+</body>
+</html>

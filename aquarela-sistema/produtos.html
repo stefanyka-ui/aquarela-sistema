@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Aquarela Store | Produtos</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <style>
+    :root{
+      --bg:#f8f9fb;
+      --card:#ffffff;
+      --text:#111827;
+      --muted:#6b7280;
+      --line:#e5e7eb;
+      --primary:#f59e0b;
+      --danger:#ef4444;
+      --danger2:#dc2626;
+      --shadow:0 10px 25px rgba(0,0,0,0.08);
+      --radius:16px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; font-family: Arial, sans-serif; background:var(--bg);
+      display:flex; min-height:100vh; color:var(--text);
+    }
+    .sidebar{
+      width:240px; background:#fff; box-shadow:2px 0 10px rgba(0,0,0,0.05);
+      padding:20px; display:flex; flex-direction:column;
+      position:sticky; top:0; height:100vh;
+    }
+    .logo{
+      font-size:22px; font-weight:800; margin-bottom:18px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .logo .dot{
+      width:14px; height:14px; border-radius:50%;
+      background: radial-gradient(circle at 30% 30%, #60a5fa, #a78bfa, #f472b6, #f59e0b);
+      box-shadow:0 6px 18px rgba(245,158,11,0.25);
+    }
+    .menu a{
+      text-decoration:none; color:var(--text);
+      padding:12px; border-radius:12px; margin-bottom:10px;
+      display:block; font-weight:800;
+    }
+    .menu a:hover, .menu a.active{ background:var(--primary); color:#fff; }
+    .logout{
+      margin-top:auto; background:var(--danger); color:#fff; border:none;
+      padding:12px; border-radius:12px; cursor:pointer; font-weight:800;
+    }
+    .logout:hover{ background:var(--danger2); }
+
+    .content{ flex:1; padding:24px; overflow:auto; }
+    .title{
+      background:var(--card); padding:18px; border-radius:var(--radius);
+      box-shadow:var(--shadow); margin-bottom:16px;
+    }
+    .title h2{ margin:0 0 6px; display:flex; align-items:center; gap:10px; }
+    .title p{ margin:0; color:var(--muted); }
+
+    .toolbar{
+      display:flex; gap:12px; flex-wrap:wrap; align-items:center;
+      margin:14px 0 16px;
+    }
+    .btn{
+      border:none; border-radius:12px; padding:12px 14px;
+      font-weight:900; cursor:pointer;
+    }
+    .btn.primary{ background:var(--primary); color:#fff; }
+    .btn.primary:hover{ filter:brightness(0.95); }
+    .btn.ghost{ background:#fff; border:1px solid var(--line); color:var(--text); }
+    .btn.ghost:hover{ background:#fafafa; }
+    .btn.danger{ background:var(--danger); color:#fff; }
+    .btn.danger:hover{ background:var(--danger2); }
+    .search{
+      flex:1; min-width:220px;
+      background:#fff; border:1px solid var(--line); border-radius:12px;
+      padding:12px 14px; font-size:14px;
+    }
+
+    .card{
+      background:var(--card); border-radius:var(--radius); padding:18px;
+      box-shadow:var(--shadow);
+    }
+    table{ width:100%; border-collapse:collapse; }
+    th, td{
+      padding:12px; border-bottom:1px solid var(--line);
+      text-align:left; font-size:14px; vertical-align:middle;
+    }
+    th{ color:var(--muted); font-weight:900; }
+    .badge{
+      display:inline-block; padding:4px 10px; border-radius:999px;
+      font-weight:900; font-size:12px;
+    }
+    .ok{ background:#dcfce7; color:#166534; }
+    .low{ background:#fee2e2; color:#991b1b; }
+    .muted{ color:var(--muted); }
+    .actions{ display:flex; gap:8px; }
+    .mini{
+      padding:9px 12px; border-radius:12px; font-weight:900; cursor:pointer; border:none;
+    }
+    .mini.edit{ background:#111827; color:#fff; }
+    .mini.del{ background:var(--danger); color:#fff; }
+    .mini.edit:hover{ filter:brightness(1.05); }
+    .mini.del:hover{ background:var(--danger2); }
+
+    /* MODAL */
+    .overlay{
+      position:fixed; inset:0; background:rgba(17,24,39,0.55);
+      display:none; align-items:center; justify-content:center; padding:18px;
+    }
+    .modal{
+      width:min(760px, 100%); background:#fff; border-radius:18px;
+      box-shadow:0 20px 60px rgba(0,0,0,0.25); overflow:hidden;
+    }
+    .modal-header{
+      padding:16px 18px; border-bottom:1px solid var(--line);
+      display:flex; align-items:center; justify-content:space-between;
+      font-weight:900;
+    }
+    .modal-body{ padding:18px; }
+    .grid{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:12px;
+    }
+    .field{ display:flex; flex-direction:column; gap:6px; }
+    label{ font-size:13px; color:var(--muted); font-weight:800; }
+    input, select{
+      width:100%; padding:12px 12px; border-radius:12px;
+      border:1px solid var(--line); font-size:14px;
+      outline:none;
+    }
+    input:focus, select:focus{ border-color:#fbbf24; box-shadow:0 0 0 3px rgba(251,191,36,0.25); }
+    .full{ grid-column: 1 / -1; }
+    .hint{ font-size:12px; color:var(--muted); margin-top:4px; }
+    .modal-footer{
+      padding:16px 18px; border-top:1px solid var(--line);
+      display:flex; justify-content:flex-end; gap:10px;
+    }
+    .msg{ margin-top:10px; color:var(--danger); font-weight:900; }
+
+    @media (max-width: 760px){
+      .sidebar{ width:200px; }
+      .grid{ grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <aside class="sidebar">
+    <div class="logo"><span class="dot"></span> Aquarela Store</div>
+
+    <nav class="menu">
+      <a href="dashboard.html">Dashboard</a>
+      <a href="produtos.html" class="active">Produtos</a>
+      <a href="estoque.html">Estoque</a>
+      <a href="etiquetas.html">Etiquetas</a>
+      <a href="caixa.html">Caixa</a>
+      <a href="vendas.html">Vendas</a>
+      <a href="usuarios.html">Usuários</a>
+    </nav>
+
+    <button class="logout" onclick="logout()">Sair</button>
+  </aside>
+
+  <main class="content">
+    <div class="title">
+      <h2>📦 Produtos</h2>
+      <p>Cadastro com EAN-13 automático + edição. (Caixa também pode editar estoque.)</p>
+    </div>
+
+    <div class="toolbar">
+      <button class="btn primary" onclick="openModalNew()">+ Novo Produto</button>
+      <input class="search" id="q" placeholder="Buscar por nome, marca, cor, categoria ou EAN..." oninput="renderTable()"/>
+      <button class="btn ghost" onclick="refresh()">Atualizar</button>
+    </div>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>EAN-13</th>
+            <th>Nome</th>
+            <th>Categoria</th>
+            <th>Marca</th>
+            <th>Cor</th>
+            <th>Tamanho</th>
+            <th>Preço</th>
+            <th>Estoque</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbody">
+          <tr><td colspan="10">Carregando...</td></tr>
+        </tbody>
+      </table>
+      <div id="msg" class="msg"></div>
+    </div>
+  </main>
+
+  <!-- MODAL -->
+  <div class="overlay" id="overlay" onclick="closeOnBackdrop(event)">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div id="modalTitle">Novo Produto</div>
+        <button class="btn ghost" onclick="closeModal()">Fechar</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="grid">
+          <div class="field full">
+            <label>EAN-13 (gerado automaticamente)</label>
+            <input id="ean" placeholder="(automático ao salvar)" disabled />
+            <div class="hint">Você vai imprimir etiquetas e bipar. O sistema gera um EAN-13 válido automaticamente.</div>
+          </div>
+
+          <div class="field full">
+            <label>Nome do produto</label>
+            <input id="nome_produto" placeholder="Ex.: Chinelo Infantil Bobbie Goods" />
+          </div>
+
+          <div class="field">
+            <label>Categoria</label>
+            <select id="categoria" onchange="onCategoriaChange()">
+              <option value="">Selecione</option>
+              <option value="CALCADO">Calçado</option>
+              <option value="VESTUARIO">Vestuário</option>
+              <option value="ACESSORIO">Acessório</option>
+              <option value="PAPELARIA">Papelaria</option>
+              <option value="PRESENTE">Presente</option>
+              <option value="OUTROS">Outros</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label>Marca</label>
+            <input id="marca" placeholder="Ex.: Bobbie Goods" />
+          </div>
+
+          <div class="field">
+            <label>Cor</label>
+            <input id="cor" placeholder="Ex.: Rosa bebê" />
+          </div>
+
+          <div class="field">
+            <label>Tamanho</label>
+            <select id="tamanho"></select>
+            <div class="hint" id="tamanhoHint">Escolha a categoria para ver tamanhos sugeridos.</div>
+          </div>
+
+          <div class="field">
+            <label>Preço (R$)</label>
+            <input id="preco_venda" type="number" step="0.01" placeholder="Ex.: 30.00" />
+          </div>
+
+          <div class="field">
+            <label>Estoque</label>
+            <input id="estoque_atual" type="number" step="1" placeholder="Ex.: 3" />
+          </div>
+
+          <div class="field full">
+            <label>Foto URL (opcional)</label>
+            <input id="foto_url" placeholder="https://..." />
+          </div>
+        </div>
+
+        <div id="formMsg" class="msg"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn ghost" onclick="closeModal()">Cancelar</button>
+        <button class="btn primary" id="btnSave" onclick="save()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ========= CONFIG (CORRIGIDO) =========
+    const SUPABASE_URL = 'https://zeippjahxxzunaabusnp.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplaXBwamFoeHh6dW5hYWJ1c25wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0ODk0ODUsImV4cCI6MjA4NzA2NTQ4NX0.SOGMbc1QKDORIMCbUi5qvB4ulowpI0FtHgGLcel8pqM';
+
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // ========= STATE =========
+    let produtos = [];
+    let editingId = null;
+
+    // ========= AUTH =========
+    async function checkSession() {
+      const { data } = await supabaseClient.auth.getSession();
+      if (!data?.session) window.location.href = 'index.html';
+    }
+
+    async function logout() {
+      await supabaseClient.auth.signOut();
+      window.location.href = 'index.html';
+    }
+
+    // ========= HELPERS =========
+    function moneyBR(v){
+      const n = Number(v || 0);
+      return n.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+    }
+    function setFormMsg(text){ document.getElementById('formMsg').textContent = text || ''; }
+    function setListMsg(text){ document.getElementById('msg').textContent = text || ''; }
+
+    // ========= EAN-13 =========
+    function calcEan13CheckDigit(d12) {
+      let sum = 0;
+      for (let i = 0; i < 12; i++) {
+        const digit = Number(d12[i]);
+        sum += ((i % 2) === 0) ? digit : digit * 3;
+      }
+      const mod = sum % 10;
+      return String((10 - mod) % 10);
+    }
+
+    function genEan12Base(){
+      const t = String(Date.now());
+      const r = String(Math.floor(Math.random() * 1e9)).padStart(9,'0');
+      const raw = (t + r).replace(/\D/g,'');
+      return raw.slice(-12).padStart(12,'0');
+    }
+
+    async function generateUniqueEan13(){
+      for (let attempt = 0; attempt < 10; attempt++){
+        const base12 = genEan12Base();
+        const ean13 = base12 + calcEan13CheckDigit(base12);
+
+        const { data, error } = await supabaseClient
+          .from('produtos')
+          .select('id')
+          .eq('codigo_barras', ean13)
+          .maybeSingle();
+
+        if (error) return ean13;
+        if (!data) return ean13;
+      }
+      const base12 = genEan12Base();
+      return base12 + calcEan13CheckDigit(base12);
+    }
+
+    // ========= TAMANHOS =========
+    function fillSizeOptions(mode){
+      const sel = document.getElementById('tamanho');
+      const hint = document.getElementById('tamanhoHint');
+      const opt = (value, label=value) => `<option value="${value}">${label}</option>`;
+
+      if (mode === 'CALCADO'){
+        const nums = [];
+        for (let n=27; n<=44; n++) nums.push(n);
+        sel.innerHTML = `<option value="">Selecione</option>` + nums.map(n => opt(String(n))).join('') + opt('OUTRO','Outro');
+        hint.textContent = 'Calçado: escolha a numeração (ex: 27, 28, 37...).';
+        return;
+      }
+      if (mode === 'VESTUARIO'){
+        const sizes = ['P','M','G','GG'];
+        sel.innerHTML = `<option value="">Selecione</option>` + sizes.map(s => opt(s)).join('') + opt('OUTRO','Outro');
+        hint.textContent = 'Vestuário: P, M, G, GG (ou Outro).';
+        return;
+      }
+
+      sel.innerHTML = `<option value="">Selecione</option>` + opt('UN','Único') + opt('OUTRO','Outro');
+      hint.textContent = 'Se não se aplica, use “Único”.';
+    }
+
+    function onCategoriaChange(){
+      const cat = (document.getElementById('categoria').value || '').toUpperCase();
+      fillSizeOptions(cat);
+    }
+
+    // ========= MODAL =========
+    function openModalNew(){
+      editingId = null;
+      document.getElementById('modalTitle').textContent = 'Novo Produto';
+      document.getElementById('btnSave').textContent = 'Salvar';
+      setFormMsg('');
+
+      document.getElementById('ean').value = '';
+      document.getElementById('nome_produto').value = '';
+      document.getElementById('categoria').value = '';
+      document.getElementById('marca').value = '';
+      document.getElementById('cor').value = '';
+      fillSizeOptions('');
+      document.getElementById('tamanho').value = '';
+      document.getElementById('preco_venda').value = '';
+      document.getElementById('estoque_atual').value = '';
+      document.getElementById('foto_url').value = '';
+
+      document.getElementById('overlay').style.display = 'flex';
+    }
+
+    function openModalEdit(p){
+      editingId = p.id;
+      document.getElementById('modalTitle').textContent = 'Editar Produto';
+      document.getElementById('btnSave').textContent = 'Salvar alterações';
+      setFormMsg('');
+
+      document.getElementById('ean').value = p.codigo_barras || '';
+      document.getElementById('nome_produto').value = p.nome_produto || '';
+      document.getElementById('categoria').value = p.categoria || '';
+      document.getElementById('marca').value = p.marca || '';
+      document.getElementById('cor').value = p.cor || '';
+
+      fillSizeOptions((p.categoria || '').toUpperCase());
+      document.getElementById('tamanho').value = p.tamanho || '';
+
+      document.getElementById('preco_venda').value = Number(p.preco_venda || 0);
+      document.getElementById('estoque_atual').value = Number(p.estoque_atual || 0);
+      document.getElementById('foto_url').value = p.foto_url || '';
+
+      document.getElementById('overlay').style.display = 'flex';
+    }
+
+    function closeOnBackdrop(e){
+      if (e.target.id === 'overlay') closeModal();
+    }
+    function closeModal(){ document.getElementById('overlay').style.display = 'none'; }
+
+    // ========= CRUD =========
+    async function fetchProdutos(){
+      setListMsg('');
+      const { data, error } = await supabaseClient
+        .from('produtos')
+        .select('id, nome_produto, categoria, marca, cor, tamanho, preco_venda, estoque_atual, foto_url, codigo_barras, codigo_produto, created_at')
+        .order('created_at', { ascending: false });
+
+      if (error){
+        setListMsg(error.message);
+        produtos = [];
+        return;
+      }
+      produtos = data || [];
+    }
+
+    function renderTable(){
+      const tbody = document.getElementById('tbody');
+      const q = (document.getElementById('q').value || '').trim().toLowerCase();
+
+      let list = produtos.slice();
+      if (q){
+        list = list.filter(p => {
+          const hay = [
+            p.codigo_barras,
+            p.codigo_produto,
+            p.nome_produto,
+            p.categoria,
+            p.marca,
+            p.cor,
+            p.tamanho
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      if (!list.length){
+        tbody.innerHTML = `<tr><td colspan="10">Nenhum produto cadastrado ainda.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(p => {
+        const estoque = Number(p.estoque_atual || 0);
+        const status = estoque <= 3
+          ? `<span class="badge low">Estoque baixo</span>`
+          : `<span class="badge ok">OK</span>`;
+
+        return `
+          <tr>
+            <td>${p.codigo_barras ? `<strong>${p.codigo_barras}</strong>` : `<span class="muted">—</span>`}</td>
+            <td><strong>${p.nome_produto || ''}</strong></td>
+            <td>${p.categoria || '<span class="muted">—</span>'}</td>
+            <td>${p.marca || '<span class="muted">—</span>'}</td>
+            <td>${p.cor || '<span class="muted">—</span>'}</td>
+            <td>${p.tamanho || '<span class="muted">—</span>'}</td>
+            <td>${moneyBR(p.preco_venda)}</td>
+            <td>${estoque}</td>
+            <td>${status}</td>
+            <td class="actions">
+              <button class="mini edit" onclick='edit("${p.id}")'>Editar</button>
+              <button class="mini del" onclick='del("${p.id}")'>Excluir</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function save(){
+      setFormMsg('');
+
+      const nome_produto = document.getElementById('nome_produto').value.trim();
+      const categoria = document.getElementById('categoria').value.trim();
+      const marca = document.getElementById('marca').value.trim();
+      const cor = document.getElementById('cor').value.trim();
+      const tamanho = document.getElementById('tamanho').value.trim();
+      const preco_venda = Number(document.getElementById('preco_venda').value || 0);
+      const estoque_atual = Number(document.getElementById('estoque_atual').value || 0);
+      const foto_url = document.getElementById('foto_url').value.trim();
+
+      if (!nome_produto) return setFormMsg('Informe o nome do produto.');
+      if (!categoria) return setFormMsg('Selecione a categoria.');
+      if (!tamanho) return setFormMsg('Selecione o tamanho.');
+
+      // EAN-13 sempre preenchido por nós => não usa default/sequence do banco
+      let codigo_barras = document.getElementById('ean').value.trim();
+      if (!codigo_barras){
+        codigo_barras = await generateUniqueEan13();
+        document.getElementById('ean').value = codigo_barras;
+      }
+
+      // ✅ Para evitar o erro "permission denied for sequence produtos_codigo_seq":
+      // preenchemos codigo_produto também (sem depender do default da sequence)
+      const payload = {
+        nome_produto,
+        categoria: categoria.toUpperCase(),
+        marca: marca || null,
+        cor: cor || null,
+        tamanho,
+        preco_venda,
+        estoque_atual,
+        foto_url: foto_url || null,
+        codigo_barras,
+        codigo_produto: codigo_barras
+      };
+
+      let res;
+      if (!editingId){
+        res = await supabaseClient.from('produtos').insert(payload);
+      } else {
+        res = await supabaseClient.from('produtos').update(payload).eq('id', editingId);
+      }
+
+      if (res.error){
+        setFormMsg(res.error.message);
+        return;
+      }
+
+      closeModal();
+      await refresh();
+    }
+
+    async function edit(id){
+      const p = produtos.find(x => x.id === id);
+      if (!p) return;
+      openModalEdit(p);
+    }
+
+    async function del(id){
+      const p = produtos.find(x => x.id === id);
+      const ok = confirm(`Excluir o produto "${p?.nome_produto || ''}"?`);
+      if (!ok) return;
+
+      const { error } = await supabaseClient.from('produtos').delete().eq('id', id);
+      if (error){
+        alert(error.message);
+        return;
+      }
+      await refresh();
+    }
+
+    async function refresh(){
+      await fetchProdutos();
+      renderTable();
+    }
+
+    // ========= START =========
+    (async () => {
+      await checkSession();
+      fillSizeOptions('');
+      await refresh();
+    })();
+  </script>
+</body>
+</html>
