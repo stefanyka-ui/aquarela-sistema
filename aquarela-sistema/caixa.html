@@ -2,85 +2,55 @@
 <html lang="pt-br">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Aquarela Store | Caixa</title>
-
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <style>
-    :root{
-      --bg:#f8f9fb; --card:#fff; --text:#111827; --muted:#6b7280;
-      --primary:#f59e0b; --primary2:#fbbf24; --danger:#ef4444; --dark:#0f172a;
-      --border:#e5e7eb;
-      --radius:16px;
-    }
-    *{box-sizing:border-box}
-    body{margin:0;font-family:Arial,sans-serif;background:var(--bg);color:var(--text);display:flex;height:100vh;}
-    .sidebar{width:240px;background:#fff;box-shadow:2px 0 10px rgba(0,0,0,0.05);padding:20px;display:flex;flex-direction:column;}
-    .logo{font-size:22px;font-weight:800;margin-bottom:22px;display:flex;align-items:center;gap:10px;}
-    .menu a{display:block;text-decoration:none;color:var(--text);padding:12px 12px;border-radius:12px;margin-bottom:8px;font-weight:800;}
-    .menu a.active,.menu a:hover{background:var(--primary);color:#fff;}
-    .logout{margin-top:auto;background:var(--danger);color:#fff;border:none;padding:12px;border-radius:12px;cursor:pointer;font-weight:800;}
-    .logout:hover{filter:brightness(.95)}
+    body{margin:0;font-family:Arial,sans-serif;background:#f8f9fb;display:flex;height:100vh;color:#111827}
+    .sidebar{width:220px;background:#fff;box-shadow:2px 0 10px rgba(0,0,0,.05);padding:20px;display:flex;flex-direction:column}
+    .logo{font-size:22px;font-weight:bold;margin-bottom:30px;display:flex;align-items:center;gap:8px}
+    .menu a{text-decoration:none;color:#111827;padding:12px;border-radius:10px;margin-bottom:8px;display:block;font-weight:bold}
+    .menu a:hover,.menu a.active{background:#f59e0b;color:#fff}
+    .logout{margin-top:auto;background:#ef4444;color:#fff;border:none;padding:12px;border-radius:10px;cursor:pointer;font-weight:bold}
+    .logout:hover{background:#dc2626}
 
-    .content{flex:1;padding:22px;overflow:auto;}
-    .headerCard{
-      background:var(--card);border-radius:var(--radius);
-      box-shadow:0 10px 25px rgba(0,0,0,0.08);
-      padding:18px 18px;margin-bottom:16px;
-    }
-    .headerCard h2{margin:0 0 6px;font-size:22px}
-    .headerCard p{margin:0;color:var(--muted)}
+    .content{flex:1;padding:24px;overflow:auto}
+    .title{background:#fff;padding:18px;border-radius:16px;box-shadow:0 10px 25px rgba(0,0,0,.08);margin-bottom:16px}
+    .title h2{margin:0 0 6px}
+    .title p{margin:0;color:#6b7280}
 
-    .grid{display:grid;grid-template-columns:1.4fr .9fr;gap:16px;}
-    .card{
-      background:var(--card);border-radius:var(--radius);
-      box-shadow:0 10px 25px rgba(0,0,0,0.08);
-      padding:16px;
-    }
-    .row{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
-    label{font-size:12px;color:var(--muted);font-weight:700}
-    input,select{
-      width:100%;padding:12px;border:1px solid var(--border);
-      border-radius:12px;font-size:14px;outline:none;
-    }
-    input:focus,select:focus{border-color:#fbbf24;box-shadow:0 0 0 3px rgba(251,191,36,.25)}
-    .btn{
-      border:none;border-radius:12px;padding:12px 14px;
-      font-weight:900;cursor:pointer;
-    }
-    .btn.primary{background:var(--primary);color:#fff}
-    .btn.primary:hover{filter:brightness(.95)}
-    .btn.gray{background:#eef2f7;color:#111827}
-    .btn.gray:hover{filter:brightness(.98)}
-    .btn.dark{background:var(--dark);color:#fff}
-    .btn.dark:hover{filter:brightness(.95)}
-    .btn.small{padding:8px 10px;border-radius:10px;font-weight:800;font-size:12px}
+    .grid{display:grid;grid-template-columns: 1.4fr 1fr;gap:16px}
+    .card{background:#fff;border-radius:16px;padding:18px;box-shadow:0 10px 25px rgba(0,0,0,.08)}
+    label{display:block;font-size:12px;color:#6b7280;margin-bottom:6px;font-weight:bold}
+    input,select{width:100%;padding:10px;border-radius:10px;border:1px solid #e5e7eb;font-size:14px;outline:none}
+    input:focus,select:focus{border-color:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.15)}
+    .row{display:flex;gap:10px}
+    .btn{padding:10px 14px;border:none;border-radius:10px;cursor:pointer;font-weight:bold}
+    .btn.orange{background:#f59e0b;color:#fff}
+    .btn.orange:hover{background:#d97706}
+    .btn.gray{background:#eef2f7}
+    .btn.gray:hover{background:#e5e7eb}
+    .btn.dark{background:#111827;color:#fff;width:100%;padding:12px}
+    .btn.dark:hover{background:#0b1220}
+    .muted{color:#6b7280;font-size:12px;margin-top:8px}
+    .error{color:#ef4444;font-weight:bold;margin-top:10px}
 
     table{width:100%;border-collapse:collapse;margin-top:12px}
-    th,td{padding:10px;border-bottom:1px solid var(--border);text-align:left;font-size:13px;vertical-align:top}
-    th{color:var(--muted);font-weight:900}
-    .muted{color:var(--muted)}
-    .totalBox{
-      margin-top:14px;border:1px solid var(--border);border-radius:14px;padding:14px;
-      display:flex;justify-content:space-between;align-items:center;background:#fff;
-    }
-    .totalBox .label{color:var(--muted);font-weight:900}
-    .totalBox .value{font-size:20px;font-weight:900;color:#b45309}
+    th,td{padding:10px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:14px;vertical-align:top}
+    th{color:#6b7280}
+    .pill{display:inline-block;padding:4px 10px;border-radius:999px;background:#f3f4f6;font-size:12px;font-weight:bold}
+    .totalBox{margin-top:14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:14px;padding:14px}
+    .totalBox .t1{font-size:12px;color:#9a3412;font-weight:bold}
+    .totalBox .t2{font-size:28px;color:#9a3412;font-weight:bold}
 
-    .msg{margin-top:10px;color:#b91c1c;font-weight:900}
-    .okmsg{margin-top:10px;color:#166534;font-weight:900}
-
-    /* Modal */
-    .backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:14px;}
-    .modal{width:min(560px,96vw);background:#fff;border-radius:18px;box-shadow:0 30px 60px rgba(0,0,0,.25);overflow:hidden;}
-    .modalHead{padding:16px 18px;border-bottom:1px solid var(--border);font-weight:900}
-    .modalBody{padding:18px}
-    .modalActions{display:flex;gap:10px;justify-content:flex-end;padding:14px 18px;border-top:1px solid var(--border);background:#fafafa}
-    .hint{font-size:12px;color:var(--muted);margin-top:10px}
+    /* MODAL */
+    .overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:9999}
+    .modal{background:#fff;width:min(520px,92vw);border-radius:16px;box-shadow:0 30px 80px rgba(0,0,0,.25);overflow:hidden}
+    .modal header{padding:16px 18px;border-bottom:1px solid #e5e7eb;font-weight:bold}
+    .modal .body{padding:18px}
+    .modal .actions{display:flex;gap:10px;justify-content:flex-end;padding:14px 18px;border-top:1px solid #e5e7eb}
+    .modal .small{color:#6b7280;font-size:13px;margin-top:6px}
   </style>
 </head>
-
 <body>
   <aside class="sidebar">
     <div class="logo">🎨 Aquarela Store</div>
@@ -89,30 +59,30 @@
       <a href="produtos.html">Produtos</a>
       <a href="estoque.html">Estoque</a>
       <a href="etiquetas.html">Etiquetas</a>
-      <a class="active" href="caixa.html">Caixa</a>
+      <a href="caixa.html" class="active">Caixa</a>
       <a href="vendas.html">Vendas</a>
-      <a href="usuarios.html">Usuários</a>
+      <a href="#">Usuários</a>
     </nav>
     <button class="logout" onclick="logout()">Sair</button>
   </aside>
 
   <main class="content">
-    <div class="headerCard">
+    <div class="title">
       <h2>🧾 Caixa</h2>
       <p>Bipe o EAN-13 para adicionar ao carrinho. Finalize para salvar a venda e dar baixa no estoque automaticamente.</p>
     </div>
 
     <div class="grid">
       <!-- Carrinho -->
-      <section class="card">
-        <div class="row">
-          <div style="flex:1;min-width:220px;">
+      <div class="card">
+        <div class="row" style="align-items:end">
+          <div style="flex:1">
             <label>EAN-13 (bipe e pressione Enter)</label>
             <input id="eanInput" placeholder="Ex: 7891234567895" />
-            <div class="hint">Dica: se o EAN não existir, cadastre o produto em Produtos.</div>
+            <div class="muted">Dica: se o EAN não existir, cadastre o produto em Produtos.</div>
           </div>
-          <button class="btn primary" onclick="addByEAN()">Adicionar</button>
-          <button class="btn gray" onclick="clearCart()">Limpar</button>
+          <button class="btn orange" onclick="adicionarPorEAN()">Adicionar</button>
+          <button class="btn gray" onclick="limparCarrinho()">Limpar</button>
         </div>
 
         <table>
@@ -126,33 +96,29 @@
               <th>Ações</th>
             </tr>
           </thead>
-          <tbody id="cartBody">
-            <tr><td colspan="6" class="muted">Nenhum item ainda.</td></tr>
+          <tbody id="tbodyCarrinho">
+            <tr><td colspan="6">Nenhum item no carrinho.</td></tr>
           </tbody>
         </table>
 
         <div class="totalBox">
-          <div>
-            <div class="label">Total</div>
-            <div class="muted" style="font-size:12px;">Soma dos subtotais</div>
-          </div>
-          <div class="value" id="totalValue">R$ 0,00</div>
+          <div class="t1">Total</div>
+          <div class="t2" id="totalText">R$ 0,00</div>
         </div>
 
-        <div id="cartMsg" class="msg"></div>
-        <div id="cartOk" class="okmsg"></div>
-      </section>
+        <div id="msgCarrinho" class="error"></div>
+      </div>
 
       <!-- Finalizar -->
-      <aside class="card">
-        <h3 style="margin:0 0 10px;">💳 Finalizar venda</h3>
+      <div class="card">
+        <h3 style="margin:0 0 12px">💳 Finalizar venda</h3>
 
         <label>Forma de pagamento</label>
         <select id="formaPagamento">
           <option value="PIX">PIX</option>
           <option value="DINHEIRO">DINHEIRO</option>
-          <option value="CREDITO">CRÉDITO</option>
           <option value="DEBITO">DÉBITO</option>
+          <option value="CREDITO">CRÉDITO</option>
         </select>
 
         <div style="height:10px"></div>
@@ -160,301 +126,273 @@
         <label>Parcelas (só para crédito)</label>
         <input id="parcelas" type="number" min="1" value="1" />
 
-        <div style="height:12px"></div>
+        <div style="height:14px"></div>
 
-        <button class="btn dark" style="width:100%;padding:14px" onclick="openConfirm()">
-          Finalizar venda
-        </button>
+        <button class="btn dark" onclick="abrirConfirmacao()">Finalizar venda</button>
 
-        <div class="hint">
-          Se der erro de “schema cache”, rode no Supabase: <b>NOTIFY pgrst, 'reload schema';</b>
+        <div class="muted" style="margin-top:10px">
+          Se der erro, normalmente é política/RLS no Supabase. (A gente já corrigiu com as policies.)
         </div>
 
-        <div id="finalMsg" class="msg"></div>
-        <div id="finalOk" class="okmsg"></div>
-      </aside>
+        <div id="msgFinalizar" class="error"></div>
+      </div>
     </div>
   </main>
 
-  <!-- Modal -->
-  <div class="backdrop" id="backdrop">
+  <!-- Modal confirmação -->
+  <div class="overlay" id="overlay">
     <div class="modal">
-      <div class="modalHead">Confirmar venda</div>
-      <div class="modalBody">
-        <div style="font-weight:900;font-size:18px;margin-bottom:6px;">Deseja finalizar e salvar esta venda no sistema?</div>
-        <div class="muted" style="font-weight:700;">O estoque será baixado automaticamente.</div>
+      <header>Confirmar venda</header>
+      <div class="body">
+        <div style="font-size:18px;font-weight:bold">Deseja finalizar e salvar esta venda no sistema?</div>
+        <div class="small">O estoque será baixado automaticamente.</div>
+        <div class="small" style="margin-top:10px"><b>Total:</b> <span id="totalConfirm">R$ 0,00</span></div>
       </div>
-      <div class="modalActions">
-        <button class="btn gray" onclick="closeConfirm()">Cancelar</button>
-        <button class="btn primary" id="btnConfirm" onclick="finalizarVenda()">Sim, finalizar</button>
+      <div class="actions">
+        <button class="btn gray" onclick="fecharConfirmacao()">Cancelar</button>
+        <button class="btn orange" id="btnConfirmar" onclick="confirmarVenda()">Sim, finalizar</button>
       </div>
     </div>
   </div>
 
   <script>
-    // === CONFIG SUPABASE ===
-    const SUPABASE_URL = 'https://zeippjahxxzunaabusnp.supabase.co';
-    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplaXBwamFoeHh6dW5hYWJ1c25wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0ODk0ODUsImV4cCI6MjA4NzA2NTQ4NX0.SOGMbc1QKDORIMCbUi5qvB4ulowpI0FtHgGLcel8pqM';
-    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    // ✅ Sua URL e ANON KEY
+    const supabaseClient = supabase.createClient(
+      'https://zeippjahxxzunaabusnp.supabase.co',
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InplaXBwamFoeHh6dW5hYWJ1c25wIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE0ODk0ODUsImV4cCI6MjA4NzA2NTQ4NX0.SOGMbc1QKDORIMCbUi5qvB4ulowpI0FtHgGLcel8pqM'
+    );
 
-    // === AUTH GUARD ===
-    async function checkSession(){
+    // --- Segurança / sessão
+    async function checkSession() {
       const { data } = await supabaseClient.auth.getSession();
-      if(!data.session) window.location.href = 'index.html';
+      if (!data.session) window.location.href = 'index.html';
     }
 
-    async function logout(){
+    async function logout() {
       await supabaseClient.auth.signOut();
       window.location.href = 'index.html';
     }
 
-    // === HELPERS ===
+    // --- Utils
     function moneyBR(v){
       const n = Number(v || 0);
-      return n.toLocaleString('pt-BR', { style:'currency', currency:'BRL' });
+      return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
     }
 
-    // === CART ===
-    let cart = []; // {produto_id, ean13, nome, marca, cor, tamanho, preco, qtd}
+    // --- Carrinho em memória (simples)
+    let carrinho = []; // { produto_id, ean13, nome, marca, cor, tamanho, preco_venda, qtd, estoque_atual }
 
-    function renderCart(){
-      const body = document.getElementById('cartBody');
-      const totalEl = document.getElementById('totalValue');
-      const total = cart.reduce((s,i)=> s + (Number(i.preco||0) * Number(i.qtd||0)), 0);
-      totalEl.textContent = moneyBR(total);
+    function renderCarrinho(){
+      const tbody = document.getElementById('tbodyCarrinho');
+      const msg = document.getElementById('msgCarrinho');
+      msg.textContent = '';
 
-      if(cart.length === 0){
-        body.innerHTML = `<tr><td colspan="6" class="muted">Nenhum item ainda.</td></tr>`;
+      if(carrinho.length === 0){
+        tbody.innerHTML = `<tr><td colspan="6">Nenhum item no carrinho.</td></tr>`;
+        document.getElementById('totalText').textContent = moneyBR(0);
         return;
       }
 
-      body.innerHTML = cart.map((i,idx)=>{
-        const subt = Number(i.preco||0) * Number(i.qtd||0);
+      tbody.innerHTML = carrinho.map((i, idx) => {
+        const subtotal = Number(i.preco_venda || 0) * Number(i.qtd || 1);
         return `
           <tr>
             <td>
-              <div style="font-weight:900">${i.nome || ''}</div>
-              <div class="muted" style="font-size:12px;">EAN: ${i.ean13 || ''}</div>
+              <div style="font-weight:bold">${i.nome_produto || ''}</div>
+              <div class="muted">EAN: ${i.codigo_barras || ''}</div>
+              <div class="muted">ID: ${i.id}</div>
             </td>
-            <td class="muted">
-              ${i.marca ? `<div><b>Marca:</b> ${i.marca}</div>` : ``}
-              ${i.cor ? `<div><b>Cor:</b> ${i.cor}</div>` : ``}
-              ${i.tamanho ? `<div><b>Tam:</b> ${i.tamanho}</div>` : ``}
-            </td>
-            <td>${moneyBR(i.preco)}</td>
             <td>
-              <button class="btn small gray" onclick="decQty(${idx})">-</button>
-              <span style="display:inline-block;min-width:26px;text-align:center;font-weight:900">${i.qtd}</span>
-              <button class="btn small gray" onclick="incQty(${idx})">+</button>
+              <span class="pill">${i.marca || '-'}</span>
+              <span class="pill">${i.cor || '-'}</span>
+              <span class="pill">${i.tamanho || '-'}</span>
             </td>
-            <td style="font-weight:900">${moneyBR(subt)}</td>
+            <td>${moneyBR(i.preco_venda)}</td>
             <td>
-              <button class="btn small" style="background:#ef4444;color:#fff" onclick="removeItem(${idx})">Remover</button>
+              <input type="number" min="1" value="${i.qtd}" style="width:70px"
+                onchange="alterarQtd(${idx}, this.value)">
             </td>
+            <td><b>${moneyBR(subtotal)}</b></td>
+            <td><button class="btn gray" onclick="removerItem(${idx})">Remover</button></td>
           </tr>
         `;
       }).join('');
+
+      document.getElementById('totalText').textContent = moneyBR(calcularTotal());
     }
 
-    function clearMsgs(){
-      document.getElementById('cartMsg').textContent = '';
-      document.getElementById('cartOk').textContent = '';
-      document.getElementById('finalMsg').textContent = '';
-      document.getElementById('finalOk').textContent = '';
+    function calcularTotal(){
+      return carrinho.reduce((acc, i) => acc + (Number(i.preco_venda||0) * Number(i.qtd||1)), 0);
     }
 
-    function setError(id, text){
-      document.getElementById(id).textContent = text || '';
-    }
-    function setOk(id, text){
-      document.getElementById(id).textContent = text || '';
-    }
-
-    function clearCart(){
-      cart = [];
-      renderCart();
-      clearMsgs();
-      setOk('cartOk','Carrinho limpo.');
-      setTimeout(()=>setOk('cartOk',''),1500);
+    function alterarQtd(idx, val){
+      const q = Math.max(1, Number(val || 1));
+      carrinho[idx].qtd = q;
+      renderCarrinho();
     }
 
-    function incQty(i){ cart[i].qtd++; renderCart(); }
-    function decQty(i){ cart[i].qtd = Math.max(1, cart[i].qtd-1); renderCart(); }
-    function removeItem(i){ cart.splice(i,1); renderCart(); }
+    function removerItem(idx){
+      carrinho.splice(idx,1);
+      renderCarrinho();
+    }
 
-    async function addByEAN(){
-      clearMsgs();
-      const ean = (document.getElementById('eanInput').value || '').trim();
+    function limparCarrinho(){
+      carrinho = [];
+      renderCarrinho();
+      document.getElementById('msgFinalizar').textContent = '';
+    }
+
+    // --- Buscar produto por EAN-13
+    async function adicionarPorEAN(){
+      const input = document.getElementById('eanInput');
+      const ean = (input.value || '').trim();
+      const msg = document.getElementById('msgCarrinho');
+      msg.textContent = '';
+
       if(!ean){
-        setError('cartMsg','Informe o EAN-13.');
+        msg.textContent = 'Digite/bipe um EAN-13.';
         return;
       }
 
-      // Se já existe no carrinho, aumenta qtd
-      const existing = cart.find(x => x.ean13 === ean);
-      if(existing){
-        existing.qtd++;
-        document.getElementById('eanInput').value = '';
-        renderCart();
-        return;
-      }
-
-      // Busca produto pelo codigo_barras (EAN-13)
+      // Buscar na tabela produtos (nomes conforme seu print)
       const { data, error } = await supabaseClient
         .from('produtos')
-        .select('id, nome_produto, marca, cor, tamanho, preco_venda, estoque_atual, codigo_barras')
+        .select('id, nome_produto, codigo_barras, marca, cor, tamanho, preco_venda, estoque_atual')
         .eq('codigo_barras', ean)
+        .limit(1)
         .maybeSingle();
 
       if(error){
-        setError('cartMsg', error.message);
+        msg.textContent = error.message;
         return;
       }
+
       if(!data){
-        setError('cartMsg', 'EAN não encontrado. Cadastre o produto em Produtos.');
+        msg.textContent = 'EAN não encontrado. Cadastre o produto em Produtos.';
         return;
       }
 
-      if(Number(data.estoque_atual || 0) <= 0){
-        setError('cartMsg', 'Sem estoque para este item.');
+      const estoque = Number(data.estoque_atual || 0);
+      if(estoque <= 0){
+        msg.textContent = 'Sem estoque para este produto.';
         return;
       }
 
-      cart.push({
-        produto_id: data.id,
-        ean13: data.codigo_barras,
-        nome: data.nome_produto,
-        marca: data.marca,
-        cor: data.cor,
-        tamanho: data.tamanho,
-        preco: Number(data.preco_venda || 0),
-        qtd: 1,
-        estoque_atual: Number(data.estoque_atual || 0),
-      });
+      // se já existe no carrinho, soma qtd
+      const idx = carrinho.findIndex(i => i.id === data.id);
+      if(idx >= 0){
+        const novaQtd = (Number(carrinho[idx].qtd||1) + 1);
+        if(novaQtd > estoque){
+          msg.textContent = 'Quantidade no carrinho excede o estoque.';
+          return;
+        }
+        carrinho[idx].qtd = novaQtd;
+      } else {
+        carrinho.push({ ...data, qtd: 1 });
+      }
 
-      document.getElementById('eanInput').value = '';
-      renderCart();
-      setOk('cartOk','Item adicionado.');
-      setTimeout(()=>setOk('cartOk',''),1200);
+      input.value = '';
+      renderCarrinho();
     }
 
-    // Enter no input bipado
-    document.addEventListener('DOMContentLoaded', ()=>{
-      const inp = document.getElementById('eanInput');
-      inp.addEventListener('keydown', (e)=>{
-        if(e.key === 'Enter'){
-          e.preventDefault();
-          addByEAN();
+    // Enter no leitor/bipe
+    document.addEventListener('DOMContentLoaded', () => {
+      const e = document.getElementById('eanInput');
+      e.addEventListener('keydown', (ev) => {
+        if(ev.key === 'Enter'){
+          ev.preventDefault();
+          adicionarPorEAN();
         }
       });
     });
 
-    // === MODAL ===
-    function openConfirm(){
-      clearMsgs();
-      if(cart.length === 0){
-        setError('finalMsg','Adicione itens no carrinho antes de finalizar.');
+    // --- Modal
+    function abrirConfirmacao(){
+      const msg = document.getElementById('msgFinalizar');
+      msg.textContent = '';
+
+      if(carrinho.length === 0){
+        msg.textContent = 'Carrinho vazio.';
         return;
       }
-      document.getElementById('backdrop').style.display = 'flex';
-    }
-    function closeConfirm(){
-      document.getElementById('backdrop').style.display = 'none';
+
+      document.getElementById('totalConfirm').textContent = moneyBR(calcularTotal());
+      document.getElementById('overlay').style.display = 'flex';
     }
 
-    // === FINALIZAR VENDA ===
-    async function finalizarVenda(){
-      clearMsgs();
-      const btn = document.getElementById('btnConfirm');
+    function fecharConfirmacao(){
+      document.getElementById('overlay').style.display = 'none';
+    }
+
+    // --- Finalizar venda: salva venda + baixa estoque
+    async function confirmarVenda(){
+      const btn = document.getElementById('btnConfirmar');
+      const msg = document.getElementById('msgFinalizar');
+      msg.textContent = '';
+
       btn.disabled = true;
       btn.textContent = 'Salvando...';
 
-      try{
-        // Session / user_id
-        const { data: sessData } = await supabaseClient.auth.getSession();
-        const userId = sessData?.session?.user?.id || null;
+      try {
+        // sessão
+        const { data: sess } = await supabaseClient.auth.getSession();
+        if(!sess.session){
+          alert('Sua sessão expirou. Faça login novamente.');
+          window.location.href = 'index.html';
+          return;
+        }
 
-        // Pagamento
         const forma = document.getElementById('formaPagamento').value;
-        const parcelas = Math.max(1, parseInt(document.getElementById('parcelas').value || '1', 10));
+        const parcelas = Math.max(1, Number(document.getElementById('parcelas').value || 1));
+        const total = calcularTotal();
 
-        // Total
-        const total = cart.reduce((s,i)=> s + (Number(i.preco||0) * Number(i.qtd||0)), 0);
+        // 1) inserir venda (usa APENAS colunas que você confirmou)
+        const vendaPayload = {
+          total: total,
+          forma_pagamento: forma,
+          parcelas: parcelas
+        };
 
-        // 1) Salvar venda (colunas compatíveis com sua tabela: total, forma_pagamento, parcelas, user_id)
-        const { data: venda, error: vendaErr } = await supabaseClient
+        const { data: vendaData, error: vendaError } = await supabaseClient
           .from('vendas')
-          .insert([{
-            user_id: userId,
-            total: total,
-            forma_pagamento: forma,
-            parcelas: parcelas
-          }])
+          .insert([vendaPayload])
           .select('id')
           .single();
 
-        if(vendaErr) throw new Error(vendaErr.message);
+        if(vendaError) throw new Error(vendaError.message);
 
-        // 2) Salvar itens (se existir tabela vendas_itens)
-        // (Se não existir, isso falha -> a gente ignora com try/catch)
-        try{
-          const itens = cart.map(i => ({
-            venda_id: venda.id,
-            produto_id: i.produto_id,
-            ean13: i.ean13,
-            nome_produto: i.nome,
-            preco: Number(i.preco||0),
-            qtd: Number(i.qtd||0),
-            subtotal: Number(i.preco||0) * Number(i.qtd||0),
-          }));
-          const { error: itensErr } = await supabaseClient.from('vendas_itens').insert(itens);
-          if(itensErr) console.warn('vendas_itens:', itensErr.message);
-        }catch(e){
-          console.warn('vendas_itens não gravado:', e?.message);
+        // 2) baixar estoque produto a produto (update)
+        // (simples: faz updates em sequência)
+        for (const item of carrinho) {
+          const novoEstoque = Number(item.estoque_atual || 0) - Number(item.qtd || 1);
+          if(novoEstoque < 0) throw new Error(`Estoque insuficiente para ${item.nome_produto}`);
+
+          const { error: updError } = await supabaseClient
+            .from('produtos')
+            .update({ estoque_atual: novoEstoque })
+            .eq('id', item.id);
+
+          if(updError) throw new Error(updError.message);
         }
 
-        // 3) Baixar estoque (select atual + update)
-        for(const item of cart){
-          const { data: prod, error: prodErr } = await supabaseClient
-            .from('produtos')
-            .select('estoque_atual')
-            .eq('id', item.produto_id)
-            .single();
+        // sucesso
+        fecharConfirmacao();
+        alert('Venda salva com sucesso!');
+        limparCarrinho();
 
-          if(prodErr) throw new Error(prodErr.message);
-
-          const atual = Number(prod.estoque_atual || 0);
-          const novo = atual - Number(item.qtd || 0);
-
-          if(novo < 0) throw new Error(`Estoque insuficiente para ${item.nome}. Estoque atual: ${atual}`);
-
-          const { error: updErr } = await supabaseClient
-            .from('produtos')
-            .update({ estoque_atual: novo })
-            .eq('id', item.produto_id);
-
-          if(updErr) throw new Error(updErr.message);
-        }
-
-        // SUCESSO
-        closeConfirm();
-        cart = [];
-        renderCart();
-        setOk('finalOk', 'Venda salva com sucesso ✅');
-        setTimeout(()=>setOk('finalOk',''),2500);
-
-      }catch(err){
-        setError('finalMsg', `Erro ao finalizar: ${err.message || err}`);
-      }finally{
+      } catch (err) {
+        fecharConfirmacao();
+        alert('Erro ao finalizar: ' + (err?.message || err));
+      } finally {
         btn.disabled = false;
         btn.textContent = 'Sim, finalizar';
       }
     }
 
-    // Init
-    (async ()=>{
+    // init
+    (async () => {
       await checkSession();
-      renderCart();
+      renderCarrinho();
     })();
   </script>
 </body>
